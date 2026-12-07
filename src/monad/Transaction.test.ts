@@ -29,9 +29,9 @@ const fields = [
     [
       '0x03',
       [
-        ['0x01', destination],
-        ['0x02', '0x0de0b6b3a7640000'],
-        ['0x03', '0x'],
+        ['0x08', destination],
+        ['0x09', '0x0de0b6b3a7640000'],
+        ['0x0a', '0x'],
       ],
     ],
     ['0x06', []],
@@ -73,15 +73,15 @@ describe('from', () => {
             "0x03",
             [
               [
-                "0x01",
+                "0x08",
                 "0x0000000000000000000000000000000000000002",
               ],
               [
-                "0x02",
+                "0x09",
                 "0x0de0b6b3a7640000",
               ],
               [
-                "0x03",
+                "0x0a",
                 "0x",
               ],
             ],
@@ -101,7 +101,7 @@ describe('from', () => {
       }
     `)
     expect(serialized).toMatchInlineSnapshot(
-      `"0x40f845818ff841c20107c402825208e703e5d601940000000000000000000000000000000000000002ca02880de0b6b3a7640000c20380c206c0cd07cb8477359400850ba43b7400"`,
+      `"0x40f845818ff841c20107c402825208e703e5d608940000000000000000000000000000000000000002ca09880de0b6b3a7640000c20a80c206c0cd07cb8477359400850ba43b7400"`,
     )
   })
 
@@ -133,15 +133,15 @@ describe('from', () => {
             "0x03",
             [
               [
-                "0x01",
+                "0x08",
                 "0x",
               ],
               [
-                "0x02",
+                "0x09",
                 "0x",
               ],
               [
-                "0x03",
+                "0x0a",
                 "0x60006000f3",
               ],
             ],
@@ -208,15 +208,15 @@ describe('from', () => {
             "0x03",
             [
               [
-                "0x01",
+                "0x08",
                 "0x0000000000000000000000000000000000000002",
               ],
               [
-                "0x02",
+                "0x09",
                 "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
               ],
               [
-                "0x03",
+                "0x0a",
                 "0x",
               ],
             ],
@@ -408,7 +408,7 @@ describe('serialize and deserialize', () => {
         [
           '0x03',
           [
-            ['0x01', destination],
+            ['0x08', destination],
             ['0x80', ['0x', []]],
           ],
         ],
@@ -482,8 +482,8 @@ describe('serialize and deserialize', () => {
         [
           '0x03',
           [
-            ['0x02', '0x'],
-            ['0x01', destination],
+            ['0x09', '0x'],
+            ['0x08', destination],
           ],
         ],
       ],
@@ -494,15 +494,15 @@ describe('serialize and deserialize', () => {
         [
           '0x03',
           [
-            ['0x01', destination],
-            ['0x01', destination],
+            ['0x08', destination],
+            ['0x08', destination],
           ],
         ],
       ],
     },
-    { name: 'short destination', features: [['0x03', [['0x01', '0x01']]]] },
-    { name: 'nonminimal amount', features: [['0x03', [['0x02', '0x00']]]] },
-    { name: 'list calldata', features: [['0x03', [['0x03', []]]]] },
+    { name: 'short destination', features: [['0x03', [['0x08', '0x01']]]] },
+    { name: 'nonminimal amount', features: [['0x03', [['0x09', '0x00']]]] },
+    { name: 'list calldata', features: [['0x03', [['0x0a', []]]]] },
     { name: 'access list byte string', features: [['0x04', '0x']] },
     { name: 'access list entry shape', features: [['0x04', [[destination]]]] },
     { name: 'access list address', features: [['0x04', [['0x', []]]]] },
@@ -613,10 +613,10 @@ describe('getSignPayload and hash', () => {
     expect(Transaction.hash(signed)).toBe(keccak256(raw))
     expect(Transaction.hash(signed)).not.toBe(payload)
     expect(payload).toMatchInlineSnapshot(
-      `"0x28c7c329dfe2c25987d0c4039f187bcd972562f301bfdf474d9cda9c695272ba"`,
+      `"0x32581bc1f7832a83cb767144a993c01f869dd2a90e08fac07ac87f674822c9b7"`,
     )
     expect(Transaction.hash(signed)).toMatchInlineSnapshot(
-      `"0x1af324647ba3a40fd6e4836eb9896d6c424256b4cdb2d88f0c02a01894105a5b"`,
+      `"0x78238bffb610b5b82251c2018d87dbd75c1403934055ba1002de8f02702d95be"`,
     )
 
     const withoutSignature = {
@@ -648,18 +648,29 @@ describe('getSignPayload and hash', () => {
     },
   )
 
+  test('rejects the superseded CALL field keys when signing', () => {
+    const transaction = replaceFeature(Transaction.from(parameters), '0x03', [
+      ['0x01', destination],
+      ['0x02', '0x'],
+      ['0x03', '0x'],
+    ])
+    expect(() => Transaction.getSignPayload(transaction)).toThrow(
+      Transaction.UnsupportedFeatureError,
+    )
+  })
+
   test('rejects unknown features and incomplete or extended calls for signing', async () => {
     const baseline = Transaction.from(parameters)
     const extended: Transaction.Envelope = {
       ...baseline,
       features: [...baseline.features, ['0x80', []]],
     }
-    const incomplete = replaceFeature(baseline, '0x03', [['0x01', destination]])
+    const incomplete = replaceFeature(baseline, '0x03', [['0x08', destination]])
     const extendedCall = replaceFeature(baseline, '0x03', [
-      ['0x01', destination],
-      ['0x02', '0x'],
-      ['0x03', '0x'],
-      ['0x04', []],
+      ['0x08', destination],
+      ['0x09', '0x'],
+      ['0x0a', '0x'],
+      ['0x0b', []],
     ])
 
     expect(() => Transaction.getSignPayload(extended)).toThrow(
@@ -772,7 +783,7 @@ describe('sign', () => {
       account.address,
     )
     expect(raw).toMatchInlineSnapshot(
-      `"0x40f88a818ff886c20107c402825208e703e5d601940000000000000000000000000000000000000002ca02880de0b6b3a7640000c20380f84606f84380a0d7ba41089d4b5f34a71ec49a06dfa32668e65c6c6823882a965df9dec2684279a051e2bd8636bc7e96be8215b50f52ef0b2efc957a45f7504e513ff9b799a70a5ccd07cb8477359400850ba43b7400"`,
+      `"0x40f88a818ff886c20107c402825208e703e5d608940000000000000000000000000000000000000002ca09880de0b6b3a7640000c20a80f84606f84380a068eefef4f2fc9dd14e4f8e5088724bc7714e196ec7bd5bbb422ecadd95431c25a0183cd920becd7d4d2c615ffdb26e68de74a526d7875c37f1f07d4b9be191d1d5cd07cb8477359400850ba43b7400"`,
     )
     expect(transaction).toEqual(before)
     expect(await Transaction.sign({ account, transaction: decoded })).toBe(raw)

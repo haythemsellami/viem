@@ -99,9 +99,9 @@ export function from(parameters: from.Parameters): Envelope {
       [
         '0x03',
         [
-          ['0x01', to ?? '0x'],
-          ['0x02', encodeInteger(value, 256, 'value')],
-          ['0x03', data],
+          ['0x08', to ?? '0x'],
+          ['0x09', encodeInteger(value, 256, 'value')],
+          ['0x0a', data],
         ],
       ],
       ...(accessList === undefined
@@ -449,10 +449,10 @@ function assertEnvelope(envelope: Envelope): void {
         break
       case '0x03':
         for (const [field, value_] of featureMap(value, 'call')) {
-          if (field === '0x01' && value_ !== '0x')
+          if (field === '0x08' && value_ !== '0x')
             assertBytes(value_, 'destination', 20)
-          if (field === '0x02') integer(value_, 256, 'value')
-          if (field === '0x03') assertBytes(value_, 'data')
+          if (field === '0x09') integer(value_, 256, 'value')
+          if (field === '0x0a') assertBytes(value_, 'data')
         }
         break
       case '0x04':
@@ -510,7 +510,7 @@ function assertBaseline(envelope: Envelope): void {
     'call',
   )
   for (const [key] of call)
-    if (!['0x01', '0x02', '0x03'].includes(key))
+    if (!['0x08', '0x09', '0x0a'].includes(key))
       throw new UnsupportedFeatureError(key, 'call field')
   if (call.length !== 3)
     throw new InvalidEnvelopeError(
