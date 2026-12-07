@@ -69,11 +69,22 @@ export type TransactionRequestRpc = TransactionRequestEIP1559<
   chainId?: Hex.Hex | undefined
 }
 
+/** One executed CALL in a native RPC transaction. */
+export type ExecutedCall<Quantity = bigint> = {
+  to: Address | null
+  value: Quantity
+  input: Hex.Hex
+}
+
 /** Formatted baseline transaction. Optional list presence is preserved. */
 export type TransactionMonad = Omit<
   TransactionEIP1559,
   'accessList' | 'authorizationList' | 'nonce' | 'type'
 > & {
+  /** Executed calls in order, when provided by the node. */
+  calls?: readonly ExecutedCall<bigint>[] | undefined
+  /** Account charged the transaction fee. */
+  feePayer?: Address | undefined
   /** Access list, absent if its feature was omitted. */
   accessList?: AccessList | undefined
   /** Authorization list, absent if its feature was omitted. */
@@ -91,6 +102,10 @@ export type TransactionRpc = Omit<
   TransactionEIP1559<Hex.Hex, Hex.Hex, boolean, '0x40'>,
   'accessList' | 'authorizationList' | 'typeHex'
 > & {
+  /** Executed calls in order, when provided by the node. */
+  calls?: readonly ExecutedCall<Hex.Hex>[] | undefined
+  /** Account charged the transaction fee. */
+  feePayer?: Address | undefined
   /** Access list, absent if its feature was omitted. */
   accessList?: AccessList | undefined
   /** Existing authorization tuples in RPC form. */
@@ -137,7 +152,8 @@ export function formatTransaction(
     return formatEthereumTransaction(
       transaction as ExactPartial<RpcTransaction>,
     )
-  const { authorizationList, nonce, raw, ...rest } = transaction
+  const { authorizationList, calls, feePayer, nonce, raw, ...rest } =
+    transaction
   // The base formatter must never see full-width nonces or authorization quantities.
   const formatted = formatEthereumTransaction({
     ...rest,
@@ -149,6 +165,15 @@ export function formatTransaction(
   return {
     ...formatted,
     ...(raw !== undefined ? { raw } : {}),
+    ...(calls !== undefined
+      ? {
+          calls: calls.map((call) => ({
+            ...call,
+            value: internal.quantity(call.value, 256, 'calls.value'),
+          })),
+        }
+      : {}),
+    ...(feePayer !== undefined ? { feePayer } : {}),
     authorizationList:
       authorizationList == null
         ? undefined

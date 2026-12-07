@@ -162,7 +162,8 @@ test('rejects unsafe numbers, out-of-range quantities, unsupported features, and
     ['nonce', -1n],
     ['nonce', 2n ** 64n],
     ['gas', 2n ** 64n],
-    ['maxFeePerGas', 2n ** 256n],
+    ['maxFeePerGas', 2n ** 128n],
+    ['maxPriorityFeePerGas', 2n ** 128n],
     ['calls', []],
     ['feePayer', true],
     ['auxiliaryData', []],
@@ -246,4 +247,22 @@ test('full blocks preserve mixed transaction types and hash-only responses', () 
     Formatters.formatBlock({ ...block, transactions: ['0xab'] }),
   ).toHaveProperty('transactions', ['0xab'])
   expect(Formatters.formatBlock({})).toHaveProperty('transactions', [])
+})
+
+test('formats native executed calls and the sender-paid fee', () => {
+  const payer = '0x0000000000000000000000000000000000000001'
+  const creation = { to: null, value: '0x2', input: '0x6000' } as const
+  const result = Formatters.formatTransaction({
+    type: '0x40',
+    calls: [creation],
+    feePayer: payer,
+    accessList: [],
+    authorizationList: [],
+  })
+  expect(result).toMatchObject({
+    calls: [{ to: null, value: 2n, input: '0x6000' }],
+    feePayer: payer,
+    accessList: [],
+    authorizationList: [],
+  })
 })

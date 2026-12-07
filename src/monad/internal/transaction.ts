@@ -50,9 +50,9 @@ export function assertRequest(request: Formatters.TransactionRequestMonad) {
     ['nonce', 64],
     ['gas', 64],
     ['value', 256],
-    ['maxFeePerGas', 256],
-    ['maxPriorityFeePerGas', 256],
-    ['chainId', 256],
+    ['maxFeePerGas', 128],
+    ['maxPriorityFeePerGas', 128],
+    ['chainId', 64],
   ] as const)
     if (request[key] !== undefined) quantity(request[key], bits, key)
 }
